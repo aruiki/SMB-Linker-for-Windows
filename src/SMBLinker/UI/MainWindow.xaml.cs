@@ -84,6 +84,8 @@ public sealed partial class MainWindow : Window
     private readonly ObservableCollection<DriveItem> _items = new();
     private bool _loading;
     private bool _dialogOpen;
+    private RectInt32 _normalBounds;    // size and position when not maximized
+    private bool _placementChanged;
 
     private static App AppInstance => App.Instance;
 
@@ -98,21 +100,27 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Paths.AppIcon);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
+        var saved = AppInstance.Config.Window;
+        var bounds = SavedBounds(saved);
+        if (bounds is { } b) AppWindow.Move(new PointInt32(b.X, b.Y)); // first, so the scale is that monitor's
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         int height = AppInstance.IsDemo ? 1000 : 760;   // demo: room for full screenshots
-        AppWindow.Resize(new SizeInt32((int)(980 * scale), (int)(height * scale)));
+        if (bounds is { } r) AppWindow.MoveAndResize(r);
+        else AppWindow.Resize(new SizeInt32((int)(980 * scale), (int)(height * scale)));
         if (AppWindow.Presenter is OverlappedPresenter op)
         {
             op.PreferredMinimumWidth = (int)(560 * scale);
             op.PreferredMinimumHeight = (int)(420 * scale);
         }
-        CenterOnScreen();
+        if (bounds == null) CenterOnScreen();
+        TrackPlacement(maximize: bounds != null && saved!.Maximized);
 
         // Closing the window keeps the app running in the notification area.
         AppWindow.Closing += (_, e) =>
         {
             if (AppInstance.IsExiting) return;
             if (AppInstance.IsDemo) { AppInstance.Exit(); return; }
+            SavePlacement();
             e.Cancel = true;
             AppWindow.Hide();
             AppInstance.OnMainWindowHidden();
@@ -172,6 +180,60 @@ public sealed partial class MainWindow : Window
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var size = AppWindow.Size;
         AppWindow.Move(new PointInt32(area.X + (area.Width - size.Width) / 2, area.Y + (area.Height - size.Height) / 2));
+    }
+
+    /// <summary>Where to restore the window, or null to use the default size in the middle of the screen.</summary>
+    private static RectInt32? SavedBounds(WindowPlacement? saved)
+    {
+        if (saved == null) return null;
+        var area = DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.None);
+        return area == null ? null : saved.FitTo(area.WorkArea);
+    }
+
+    private void TrackPlacement(bool maximize)
+    {
+        _normalBounds = CurrentBounds();
+        if (maximize) (AppWindow.Presenter as OverlappedPresenter)?.Maximize();
+
+        // Save shortly after moving or resizing too: the app is not asked to exit when Windows shuts down.
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(1);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => SavePlacement();
+        AppWindow.Changed += (_, e) =>
+        {
+            if (!e.DidPositionChange && !e.DidSizeChange) return;
+            if (AppWindow.Presenter is not OverlappedPresenter { State: not OverlappedPresenterState.Minimized } op) return;
+            if (op.State == OverlappedPresenterState.Restored) _normalBounds = CurrentBounds();
+            _placementChanged = true;
+            timer.Start();
+        };
+    }
+
+    private RectInt32 CurrentBounds() =>
+        new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+
+    internal void SavePlacement()
+    {
+        if (!_placementChanged) return;
+        if (AppWindow.Presenter is not OverlappedPresenter { State: not OverlappedPresenterState.Minimized } op) return;
+        _placementChanged = false;
+
+        var b = _normalBounds;
+        bool maximized = op.State == OverlappedPresenterState.Maximized;
+        if (maximized)
+        {
+            // A maximized window can be sent to another monitor (Win+Shift+Arrow); remember that monitor.
+            var from = DisplayArea.GetFromRect(b, DisplayAreaFallback.Nearest);
+            var to = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest);
+            if (from.DisplayId.Value != to.DisplayId.Value)
+            {
+                b.X += to.WorkArea.X - from.WorkArea.X;
+                b.Y += to.WorkArea.Y - from.WorkArea.Y;
+            }
+        }
+        AppInstance.Config.Window = new WindowPlacement { X = b.X, Y = b.Y, Width = b.Width, Height = b.Height, Maximized = maximized };
+        AppInstance.SaveConfig();
     }
 
     internal void ShowAndActivate()

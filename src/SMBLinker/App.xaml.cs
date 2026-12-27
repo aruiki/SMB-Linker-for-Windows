@@ -178,6 +178,7 @@ public partial class App : Application
     {
         Log.Info("Exiting");
         _exiting = true;
+        _main?.SavePlacement();
         Service.Dispose();
         _tray?.Dispose();
         _main?.Close();
