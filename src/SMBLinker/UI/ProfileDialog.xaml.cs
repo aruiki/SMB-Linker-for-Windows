@@ -80,7 +80,7 @@ public sealed partial class ProfileDialog : ContentDialog
             .Where(d => d.DriveType != DriveType.Network)
             .Select(d => d.Name[..1].ToUpperInvariant()).ToHashSet();
         var sel = selected.ToUpperInvariant().TrimEnd(':');
-        var items = Enumerable.Range('D', 'Z' - 'D' + 1).Select(i => ((char)i).ToString())
+        var items = Enumerable.Range('A', 'Z' - 'A' + 1).Select(i => ((char)i).ToString())
             .Where(l => !local.Contains(l) || l == sel)
             .Select(l => l + ":").ToList();
         LetterBox.ItemsSource = items;
