@@ -27,6 +27,10 @@ internal static class ExistingDrives
         return found.OrderBy(d => d.DriveLetter, StringComparer.Ordinal).ToList();
     }
 
+    /// <summary>True if the user name reported for a drive is the signed-in Windows account.</summary>
+    internal static bool IsWindowsAccount(string userName) =>
+        userName.Equals($@"{Environment.UserDomainName}\{Environment.UserName}", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Splits \\server\share, or returns null if the path is not an SMB share.</summary>
     internal static (string server, string share)? Split(string remote)
     {

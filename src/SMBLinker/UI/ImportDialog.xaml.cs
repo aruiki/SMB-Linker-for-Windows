@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -16,12 +17,32 @@ public sealed class ImportRow
 }
 
 /// <summary>Drives that share a server and user name, so the password is only asked for once.</summary>
-public sealed class ImportGroup
+public sealed partial class ImportGroup : INotifyPropertyChanged
 {
+    private string _password = "";
+
     public required string Server { get; init; }
     public required List<ImportRow> Drives { get; init; }
     public string UserName { get; set; } = "";
-    public string Password { get; set; } = "";
+    public string Password
+    {
+        get => _password;
+        set
+        {
+            if (_password == value) return;
+            _password = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowWarning)));
+        }
+    }
+
+    /// <summary>The user name the drives are connected with now, if it is not the Windows account.</summary>
+    public string OtherUser { get; init; } = "";
+    public string Warning => Strings.F("imp.otherUser", OtherUser);
+
+    /// <summary>Without a password these drives connect as the Windows account, which the server may reject.</summary>
+    public Visibility ShowWarning => OtherUser.Length > 0 && Password.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
 
 /// <summary>Lets the user pick already mapped network drives to manage with SMB Linker.</summary>
@@ -41,6 +62,7 @@ public sealed partial class ImportDialog : ContentDialog
             {
                 Server = g.First().Server,
                 UserName = g.First().UserName,
+                OtherUser = ExistingDrives.IsWindowsAccount(g.First().UserName) ? "" : g.First().UserName,
                 Drives = g.Select(d => new ImportRow { Drive = d }).ToList(),
             })
             .ToList();

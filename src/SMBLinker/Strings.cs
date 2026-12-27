@@ -163,6 +163,7 @@ public static class Strings
         ["imp.intro"] = "These network drives are already mapped in Windows. Choose the ones SMB Linker should keep connected.",
         ["imp.none"] = "No other mapped network drives were found.",
         ["imp.passwordHint"] = "Windows does not reveal the passwords of mapped drives, so enter them here. They are saved encrypted in Windows Credential Manager and first used the next time a drive reconnects. Leave a password empty to connect with your Windows account or a login Windows has saved.",
+        ["imp.otherUser"] = "Connected as {0}, not your Windows account. Without a password, this may stop working the next time you restart.",
         ["imp.errNone"] = "Choose at least one drive.",
         ["imp.errUser"] = "Enter the user name for {0}.",
 
@@ -335,6 +336,7 @@ public static class Strings
         ["imp.intro"] = "Windowsで既に割り当てられているネットワークドライブです。SMB Linker で接続を維持するものを選んでください。",
         ["imp.none"] = "他に割り当て済みのネットワークドライブは見つかりませんでした。",
         ["imp.passwordHint"] = "割り当て済みドライブのパスワードはWindowsから取得できないため、ここで入力してください。Windows資格情報マネージャーに暗号化して保存し、次回の再接続時から使用します。空欄にすると、WindowsアカウントまたはWindowsに保存済みの資格情報で接続します。",
+        ["imp.otherUser"] = "Windowsアカウントではなく {0} で接続中です。パスワードを入力しないと、次回の再起動後に接続できなくなることがあります。",
         ["imp.errNone"] = "ドライブを1つ以上選んでください。",
         ["imp.errUser"] = "{0} のユーザー名を入力してください。",
 

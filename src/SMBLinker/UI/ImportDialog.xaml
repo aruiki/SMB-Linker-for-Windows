@@ -46,6 +46,15 @@
                                     <TextBox Header="{ui:Tr Key=pf.user}" Text="{x:Bind UserName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     <PasswordBox Grid.Column="1" Header="{ui:Tr Key=pf.password}" Password="{x:Bind Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </Grid>
+                                <Grid ColumnSpacing="8" Visibility="{x:Bind ShowWarning, Mode=OneWay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE7BA;" FontSize="14" VerticalAlignment="Top" Margin="0,2,0,0"
+                                              Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Warning}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+                                </Grid>
                             </StackPanel>
                         </Border>
                     </DataTemplate>
