@@ -83,6 +83,8 @@ public sealed partial class ProfileDialog : ContentDialog
         var items = Enumerable.Range('D', 'Z' - 'D' + 1).Select(i => ((char)i).ToString())
             .Where(l => !local.Contains(l) || l == sel)
             .Select(l => l + ":").ToList();
+        // Hide letters of our other drives. Drives mapped outside SMB Linker stay listed so they can be taken over.
+        items.RemoveAll(i => i != sel + ":" && App.Instance.Config.Profiles.Any(x => x.Id != _original?.Id && x.LocalName == i));
         LetterBox.ItemsSource = items;
         LetterBox.SelectedItem = items.FirstOrDefault(i => i == sel + ":") ?? items.LastOrDefault();
     }
