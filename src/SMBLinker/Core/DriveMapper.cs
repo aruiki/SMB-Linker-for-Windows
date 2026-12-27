@@ -34,14 +34,6 @@ internal static class DriveMapper
         }
     }
 
-    /// <summary>Directory.Exists on a dead network share can block for a long time; bound it.</summary>
-    public static async Task<bool> IsAccessibleAsync(string path, int timeoutMs = 5000)
-    {
-        var probe = Task.Run(() => Directory.Exists(path));
-        var done = await Task.WhenAny(probe, Task.Delay(timeoutMs)).ConfigureAwait(false);
-        return done == probe && probe.Result;
-    }
-
     public static bool SameRemote(string? a, string? b) =>
         a != null && b != null &&
         string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);

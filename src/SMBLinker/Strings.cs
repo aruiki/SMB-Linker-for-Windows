@@ -48,6 +48,7 @@ public static class Strings
 
         ["state.connected"] = "The drive is available.",
         ["state.connecting"] = "Mapping the drive…",
+        ["state.slow"] = "The server is slow to answer. Its disks may be waking up.",
         ["state.waiting"] = "{0} is not answering on port 445 yet. Will retry automatically.",
         ["state.disabled"] = "Automatic connection is turned off for this drive.",
         ["state.disconnectedByUser"] = "Disconnected by you. Press Connect to reconnect.",
@@ -212,6 +213,7 @@ public static class Strings
 
         ["state.connected"] = "ドライブを使用できます。",
         ["state.connecting"] = "ドライブを割り当てています…",
+        ["state.slow"] = "サーバーの応答に時間がかかっています。ディスクがスリープから復帰中の可能性があります。",
         ["state.waiting"] = "{0} がまだポート445に応答しません。自動で再試行します。",
         ["state.disabled"] = "このドライブの自動接続はオフです。",
         ["state.disconnectedByUser"] = "手動で切断しました。「接続」で再接続します。",
