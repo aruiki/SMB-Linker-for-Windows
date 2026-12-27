@@ -63,6 +63,8 @@ public sealed class AppConfig
 {
     public int Version { get; set; } = 1;
     public bool TrayHintShown { get; set; }
+    /// <summary>Last size and position of the main window. Null until it has been moved or resized.</summary>
+    public WindowPlacement? Window { get; set; }
     public AppSettings Settings { get; set; } = new();
     public List<MountProfile> Profiles { get; set; } = new();
 }
