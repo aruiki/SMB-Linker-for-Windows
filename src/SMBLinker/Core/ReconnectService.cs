@@ -24,7 +24,10 @@ public sealed class StateChangedEventArgs : EventArgs
 /// </summary>
 internal sealed class ReconnectService : IDisposable
 {
+    private const int RecheckDelayMs = 2000;
+
     private readonly Func<AppConfig> _config;
+    private readonly DriveProbe _probe;
     private readonly SemaphoreSlim _cycleLock = new(1, 1);
     private readonly ConcurrentDictionary<Guid, (MountState state, string message)> _states = new();
     private readonly HashSet<Guid> _manuallyDisconnected = new();
@@ -36,7 +39,11 @@ internal sealed class ReconnectService : IDisposable
 
     public event EventHandler<StateChangedEventArgs>? StateChanged;
 
-    public ReconnectService(Func<AppConfig> config) => _config = config;
+    public ReconnectService(Func<AppConfig> config, DriveProbe? probe = null)
+    {
+        _config = config;
+        _probe = probe ?? new DriveProbe();
+    }
 
     public (MountState state, string message) GetState(Guid id) =>
         _states.TryGetValue(id, out var s) ? s : (MountState.Unknown, "");
@@ -123,6 +130,7 @@ internal sealed class ReconnectService : IDisposable
     {
         lock (_manuallyDisconnected) _manuallyDisconnected.Add(p.Id);
         int rc = DriveMapper.Unmount(p);
+        _probe.Forget(p.LocalName);
         Log.Info($"User disconnect {p.LocalName}: {rc}");
         SetState(p, MountState.Disabled, Strings.T("state.disconnectedByUser"));
     }
@@ -133,6 +141,7 @@ internal sealed class ReconnectService : IDisposable
     public void Forget(MountProfile p)
     {
         _states.TryRemove(p.Id, out _);
+        _probe.Forget(p.LocalName);
         lock (_manuallyDisconnected) _manuallyDisconnected.Remove(p.Id);
     }
 
@@ -183,19 +192,8 @@ internal sealed class ReconnectService : IDisposable
 
         // Already fine?
         var (code, remote) = Native.WNet.GetConnection(p.LocalName);
-        if (code == Native.WNet.NO_ERROR && DriveMapper.SameRemote(remote, p.RemotePath)
-            && await DriveMapper.IsAccessibleAsync(p.LocalName + "\\").ConfigureAwait(false))
-        {
-            if (prev != MountState.Connected)
-            {
-                // Mapped by someone else (e.g. Windows at sign-in, or before the app was installed):
-                // take it over - stop Windows from racing us at the next sign-in and apply our name/icon.
-                DriveMapper.ForgetWindowsPersistence(p);
-                ExplorerCustomizer.Apply(p);
-            }
-            SetState(p, MountState.Connected, Strings.T("state.connected"));
-            return false;
-        }
+        bool mapped = code == Native.WNet.NO_ERROR && DriveMapper.SameRemote(remote, p.RemotePath);
+        if (mapped && await KeepMappingAsync(p, prev).ConfigureAwait(false) is { } waiting) return waiting;
 
         if (!await DriveMapper.IsReachableAsync(p.Server).ConfigureAwait(false))
         {
@@ -203,13 +201,53 @@ internal sealed class ReconnectService : IDisposable
             return true;
         }
 
+        if (mapped)
+        {
+            // Mapping again force-closes open files, so give the drive a second chance first.
+            await Task.Delay(RecheckDelayMs).ConfigureAwait(false);
+            if (await KeepMappingAsync(p, prev).ConfigureAwait(false) is { } stillWaiting) return stillWaiting;
+            lock (_manuallyDisconnected)
+                if (_manuallyDisconnected.Contains(p.Id) && !userInitiated) return false; // disconnected while we waited
+        }
+
         SetState(p, MountState.Connecting, Strings.T("state.connecting"));
         Log.Info($"Mounting {p.LocalName} ({reason})");
         var result = DriveMapper.Mount(p, settings);
+        _probe.Forget(p.LocalName);
         SetState(p, result.State, result.Message);
         if (result.State == MountState.Connected)
             ExplorerCustomizer.Apply(p);
         return result.State == MountState.Unreachable;
+    }
+
+    /// <summary>
+    /// Checks a drive that is already mapped. Returns null if it failed and may be mapped again;
+    /// otherwise the mapping is kept, and the result says whether to check again soon.
+    /// </summary>
+    private async Task<bool?> KeepMappingAsync(MountProfile p, MountState prev)
+    {
+        switch (await _probe.CheckAsync(p.LocalName).ConfigureAwait(false))
+        {
+            case DriveHealth.Ok:
+                if (prev != MountState.Connected)
+                {
+                    // Mapped by someone else (e.g. Windows at sign-in, or before the app was installed):
+                    // take it over - stop Windows from racing us at the next sign-in and apply our name/icon.
+                    DriveMapper.ForgetWindowsPersistence(p);
+                    ExplorerCustomizer.Apply(p);
+                }
+                SetState(p, MountState.Connected, Strings.T("state.connected"));
+                return false;
+
+            case DriveHealth.Slow:
+                // Probably disks waking up. Windows is still waiting for the server, and so do we.
+                Log.Info($"{p.LocalName} is slow to answer, keeping the connection");
+                if (prev != MountState.Connected) SetState(p, MountState.Connecting, Strings.T("state.slow"));
+                return true;
+
+            default:
+                return null;
+        }
     }
 
     private void SetState(MountProfile p, MountState state, string message)
