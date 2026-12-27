@@ -46,6 +46,22 @@ internal static class ExplorerCustomizer
         }
     }
 
+    /// <summary>The custom name and icon this drive already has in Explorer (empty = Windows default).</summary>
+    public static (string label, string icon) Read(MountProfile p)
+    {
+        try
+        {
+            using var mount = Registry.CurrentUser.OpenSubKey($@"{MountPoints}\{MountKey(p)}");
+            using var icon = Registry.CurrentUser.OpenSubKey($@"{DriveIcons}\{p.LocalName.TrimEnd(':')}\DefaultIcon");
+            return (mount?.GetValue("_LabelFromReg") as string ?? "", icon?.GetValue("") as string ?? "");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Could not read Explorer customisation for {p.LocalName}", ex);
+            return ("", "");
+        }
+    }
+
     /// <summary>Undo everything Apply() wrote for this profile.</summary>
     public static void Remove(MountProfile p)
     {
