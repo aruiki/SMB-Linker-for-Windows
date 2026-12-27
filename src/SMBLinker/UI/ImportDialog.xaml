@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="SMBLinker.UI.ImportDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:SMBLinker.UI"
+    Title="{ui:Tr Key=imp.title}"
+    PrimaryButtonText="{ui:Tr Key=imp.import}"
+    CloseButtonText="{ui:Tr Key=common.cancel}"
+    DefaultButton="Primary"
+    PrimaryButtonClick="Import_Click">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">640</x:Double>
+    </ContentDialog.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+        <StackPanel Spacing="14" Width="520">
+            <TextBlock x:Name="IntroText" TextWrapping="Wrap" />
+            <InfoBar x:Name="ErrorBar" IsOpen="False" IsClosable="True" Severity="Error" />
+
+            <ItemsControl x:Name="GroupList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ui:ImportGroup">
+                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="16,12">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{x:Bind Server}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <ItemsControl ItemsSource="{x:Bind Drives}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="ui:ImportRow">
+                                            <CheckBox IsChecked="{x:Bind Selected, Mode=TwoWay}" Content="{x:Bind Title}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Header="{ui:Tr Key=pf.user}" Text="{x:Bind UserName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <PasswordBox Grid.Column="1" Header="{ui:Tr Key=pf.password}" Password="{x:Bind Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock x:Name="PasswordHint" Text="{ui:Tr Key=imp.passwordHint}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

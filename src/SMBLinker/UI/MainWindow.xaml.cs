@@ -146,7 +146,7 @@ public sealed partial class MainWindow : Window
             Root.Loaded += async (_, _) => await OpenDemoDialogAsync(AppInstance.DemoOpen);
     }
 
-    /// <summary>--demo-open=edit|diag: shows a dialog with sample data for screenshots.</summary>
+    /// <summary>--demo-open=edit|diag|import: shows a dialog with sample data for screenshots.</summary>
     private async Task OpenDemoDialogAsync(string which)
     {
         await Task.Delay(400);
@@ -156,6 +156,10 @@ public sealed partial class MainWindow : Window
             var dlg = new ProfileDialog(profiles[0]) { XamlRoot = Root.XamlRoot };
             dlg.ShowDemoSuccess();
             await ShowDialogAsync(dlg);
+        }
+        else if (which == "import")
+        {
+            await ImportAsync();
         }
         else if (which == "diag")
         {
@@ -211,6 +215,28 @@ public sealed partial class MainWindow : Window
         UpdateEmpty();
         AppInstance.RefreshTray();
         await AppInstance.Service.ConnectNowAsync(p);
+    }
+
+    private async void Import_Click(object sender, RoutedEventArgs e) => await ImportAsync();
+
+    private async Task ImportAsync()
+    {
+        var drives = AppInstance.IsDemo
+            ? DemoData.ExistingDrives()
+            : await Task.Run(() => ExistingDrives.Find(AppInstance.Config.Profiles.ToList()));
+        var dlg = new ImportDialog(drives) { XamlRoot = Root.XamlRoot };
+        if (AppInstance.IsDemo) dlg.IsPrimaryButtonEnabled = false; // nothing may be saved
+        if (await ShowDialogAsync(dlg) != ContentDialogResult.Primary) return;
+
+        foreach (var p in dlg.Result)
+        {
+            AppInstance.Config.Profiles.Add(p);
+            _items.Add(ToItem(p));
+        }
+        AppInstance.SaveConfig();
+        UpdateEmpty();
+        AppInstance.RefreshTray();
+        foreach (var p in dlg.Result) await AppInstance.Service.ConnectNowAsync(p);
     }
 
     private async void Card_Click(object sender, RoutedEventArgs e)

@@ -158,6 +158,14 @@ public static class Strings
         ["pf.errLetter"] = "Choose a drive letter.",
         ["pf.errLetterUsed"] = "{0} is already used for {1}.",
 
+        ["imp.title"] = "Import existing drives",
+        ["imp.import"] = "Import",
+        ["imp.intro"] = "These network drives are already mapped in Windows. Choose the ones SMB Linker should keep connected.",
+        ["imp.none"] = "No other mapped network drives were found.",
+        ["imp.passwordHint"] = "Windows does not reveal the passwords of mapped drives, so enter them here. They are saved encrypted in Windows Credential Manager and first used the next time a drive reconnects. Leave a password empty to connect with your Windows account or a login Windows has saved.",
+        ["imp.errNone"] = "Choose at least one drive.",
+        ["imp.errUser"] = "Enter the user name for {0}.",
+
         ["diag.title"] = "Connection diagnostics",
         ["diag.running"] = "Running checks…",
         ["diag.rerun"] = "Run again",
@@ -321,6 +329,14 @@ public static class Strings
         ["pf.errShare"] = "共有名を入力してください。",
         ["pf.errLetter"] = "ドライブ文字を選んでください。",
         ["pf.errLetterUsed"] = "{0} は既に {1} で使われています。",
+
+        ["imp.title"] = "既存のドライブを取り込む",
+        ["imp.import"] = "取り込む",
+        ["imp.intro"] = "Windowsで既に割り当てられているネットワークドライブです。SMB Linker で接続を維持するものを選んでください。",
+        ["imp.none"] = "他に割り当て済みのネットワークドライブは見つかりませんでした。",
+        ["imp.passwordHint"] = "割り当て済みドライブのパスワードはWindowsから取得できないため、ここで入力してください。Windows資格情報マネージャーに暗号化して保存し、次回の再接続時から使用します。空欄にすると、WindowsアカウントまたはWindowsに保存済みの資格情報で接続します。",
+        ["imp.errNone"] = "ドライブを1つ以上選んでください。",
+        ["imp.errUser"] = "{0} のユーザー名を入力してください。",
 
         ["diag.title"] = "接続診断",
         ["diag.running"] = "チェック中…",

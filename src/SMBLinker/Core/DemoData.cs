@@ -8,7 +8,7 @@ namespace SMBLinker.Core;
 /// Sample data for "--demo" mode, used to take README screenshots without exposing real
 /// servers or user names. Demo mode never touches the network, Credential Manager, the registry
 /// or the config file.
-///   SMBLinker.exe --demo [--demo-lang=en|ja] [--demo-theme=light|dark] [--demo-open=edit|diag]
+///   SMBLinker.exe --demo [--demo-lang=en|ja] [--demo-theme=light|dark] [--demo-open=edit|diag|import]
 /// </summary>
 internal static class DemoData
 {
@@ -33,6 +33,13 @@ internal static class DemoData
             new() { Server = "nas.local", Share = "home\\alex", DriveLetter = "H", UserName = "alex", Label = "Home", Icon = Icon("drive-home") },
             new() { Server = "192.168.1.20", Share = "backup", DriveLetter = "B", UserName = "backup", Label = "Backup", Icon = Icon("drive-backup") },
         },
+    };
+
+    public static List<ExistingDrive> ExistingDrives() => new()
+    {
+        new("S", "nas.local", "software", "alex"),
+        new("V", "nas.local", "videos", "alex"),
+        new("W", "192.168.1.30", "work", @"OFFICE\alex"),
     };
 
     /// <summary>State shown for each sample drive (by index).</summary>
