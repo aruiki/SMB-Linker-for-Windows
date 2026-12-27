@@ -26,6 +26,7 @@ AppId={{6B0F5B8E-3C1D-4E3A-9B71-5A2E0C4D7F21}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+VersionInfoVersion={#AppVersion}
 AppPublisher=SMB Linker contributors
 AppPublisherURL={#AppUrl}
 AppSupportURL={#AppUrl}/issues
